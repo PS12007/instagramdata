@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Instagram Follower Analyzer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f0ede8;
+    --surface: #faf9f7;
+    --card: #ffffff;
+    --border: #e4e0d8;
+    --text: #1a1714;
+    --muted: #7a746a;
+    --accent: #c8502a;
+    --accent-light: #f7ede7;
+    --accent2: #2a5ec8;
+    --accent2-light: #e7edf7;
+    --tab-active: #1a1714;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: var(--text);
+    padding: 52px 24px 48px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      -45deg,
+      transparent,
+      transparent 24px,
+      rgba(255,255,255,0.025) 24px,
+      rgba(255,255,255,0.025) 25px
+    );
+    pointer-events: none;
+  }
+  .header-eyebrow {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+  .header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 800;
+    color: #fff;
+    line-height: 1.1;
+    margin-bottom: 14px;
+  }
+  .header p {
+    font-size: 15px;
+    color: rgba(255,255,255,0.55);
+    font-weight: 300;
+    max-width: 400px;
+    margin: 0 auto;
+  }
+
+  /* ── PRIVACY BADGE ── */
+  .privacy-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 999px;
+    padding: 7px 16px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.6);
+    margin: 20px auto 0;
+    width: fit-content;
+  }
+  .privacy-badge svg { flex-shrink: 0; opacity: 0.7; }
+
+  /* ── CONTAINER ── */
+  .container {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 32px 20px 64px;
+  }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .card-header {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .card-header h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .card-body { padding: 24px; }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 4px;
+    margin-bottom: 24px;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 9px 16px;
+    border: none;
+    background: transparent;
+    border-radius: calc(var(--radius-sm) - 2px);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.18s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+  }
+  .tab-btn.active {
+    background: var(--card);
+    color: var(--text);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    font-weight: 600;
+  }
+  .tab-btn:hover:not(.active) { color: var(--text); }
+
+  /* ── TAB CONTENT ── */
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  /* ── FILE INPUTS ── */
+  .upload-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 560px) { .upload-grid { grid-template-columns: 1fr; } }
+
+  .file-drop {
+    position: relative;
+    border: 2px dashed var(--border);
+    border-radius: var(--radius-sm);
+    padding: 28px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .file-drop:hover, .file-drop.drag-over {
+    border-color: var(--accent);
+    background: var(--accent-light);
+  }
+  .file-drop.has-file {
+    border-color: #27ae60;
+    background: #f0faf4;
+  }
+  .file-drop input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+  .file-icon { font-size: 28px; margin-bottom: 8px; }
+  .file-drop-label {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .file-drop-sub {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .file-drop-status {
+    font-size: 12px;
+    font-weight: 500;
+    margin-top: 8px;
+    color: #27ae60;
+    display: none;
+  }
+  .file-drop.has-file .file-drop-status { display: block; }
+  .file-drop.has-file .file-drop-sub { display: none; }
+
+  /* ── TEXTAREAS ── */
+  .paste-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 560px) { .paste-grid { grid-template-columns: 1fr; } }
+
+  .paste-block label {
+    display: block;
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .paste-block textarea {
+    width: 100%;
+    height: 160px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    color: var(--text);
+    background: var(--surface);
+    resize: vertical;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+  .paste-block textarea:focus { border-color: var(--accent); }
+  .paste-block textarea::placeholder { color: #bbb; }
+
+  /* ── ANALYZE BUTTON ── */
+  .analyze-btn {
+    display: block;
+    width: 100%;
+    margin-top: 20px;
+    padding: 14px 24px;
+    background: var(--text);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: background 0.18s, transform 0.12s;
+  }
+  .analyze-btn:hover { background: #333; }
+  .analyze-btn:active { transform: scale(0.99); }
+
+  /* ── ERROR ── */
+  .error-msg {
+    display: none;
+    margin-top: 14px;
+    padding: 12px 16px;
+    background: #fff3f0;
+    border: 1px solid #f5c0b0;
+    border-radius: var(--radius-sm);
+    font-size: 13.5px;
+    color: #c0392b;
+  }
+  .error-msg.show { display: block; }
+
+  /* ── RESULTS ── */
+  #results { display: none; }
+  #results.show { display: block; }
+
+  .results-header {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 600px) { .results-grid { grid-template-columns: 1fr; } }
+
+  .result-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .result-card-header {
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .result-card-type {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .type-notback { color: var(--accent); }
+  .type-youback { color: var(--accent2); }
+
+  .result-card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.3;
+  }
+  .result-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 26px;
+    min-width: 42px;
+    padding: 0 10px;
+    border-radius: 999px;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    margin-top: 10px;
+  }
+  .count-notback { background: var(--accent-light); color: var(--accent); }
+  .count-youback { background: var(--accent2-light); color: var(--accent2); }
+
+  .result-search {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+  .result-search input {
+    width: 100%;
+    padding: 7px 10px 7px 30px;
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    background: var(--surface);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .result-search input:focus { border-color: var(--muted); }
+  .result-search input::placeholder { color: #bbb; }
+  .search-icon {
+    position: absolute;
+    left: 26px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #bbb;
+    pointer-events: none;
+    font-size: 14px;
+  }
+
+  .result-list {
+    max-height: 320px;
+    overflow-y: auto;
+    padding: 8px 0;
+  }
+  .result-list::-webkit-scrollbar { width: 4px; }
+  .result-list::-webkit-scrollbar-track { background: transparent; }
+  .result-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .result-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px;
+    transition: background 0.12s;
+  }
+  .result-item:hover { background: var(--surface); }
+  .result-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    flex-shrink: 0;
+    text-transform: uppercase;
+  }
+  .result-username {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--text);
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .result-link {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 12px;
+    flex-shrink: 0;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .result-item:hover .result-link { opacity: 1; }
+  .result-link:hover { color: var(--accent); }
+
+  .result-empty {
+    padding: 32px 16px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13.5px;
+  }
+  .result-empty-icon { font-size: 28px; margin-bottom: 8px; }
+
+  .copy-btn {
+    display: block;
+    width: calc(100% - 32px);
+    margin: 12px 16px 14px;
+    padding: 9px;
+    border: 1.5px solid var(--border);
+    background: transparent;
+    border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.18s;
+    text-align: center;
+  }
+  .copy-btn:hover { border-color: var(--text); color: var(--text); background: var(--surface); }
+  .copy-btn.copied { border-color: #27ae60; color: #27ae60; }
+
+  /* ── HOW-TO SECTION ── */
+  .howto {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .howto-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .howto-header h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    flex: 1;
+  }
+  .howto-chevron {
+    color: var(--muted);
+    font-size: 18px;
+    transition: transform 0.2s;
+  }
+  .howto.open .howto-chevron { transform: rotate(180deg); }
+  .howto-body {
+    display: none;
+    padding: 24px;
+  }
+  .howto.open .howto-body { display: block; }
+
+  .howto-steps { counter-reset: step; }
+  .howto-step {
+    display: flex;
+    gap: 14px;
+    margin-bottom: 20px;
+    align-items: flex-start;
+  }
+  .howto-step:last-child { margin-bottom: 0; }
+  .step-num {
+    counter-increment: step;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--text);
+    color: #fff;
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .step-content { flex: 1; }
+  .step-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .step-detail {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 3px;
+    line-height: 1.5;
+  }
+  .step-detail code {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 12px;
+    font-family: 'Courier New', monospace;
+    color: var(--text);
+  }
+  .howto-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--accent);
+    text-decoration: none;
+    margin-top: 2px;
+  }
+  .howto-link:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-eyebrow">Personal Analytics</div>
+  <h1>Instagram Follower<br>Analyzer</h1>
+  <p>Find out who's not following you back — instantly</p>
+  <div class="privacy-badge">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    All processing happens locally in your browser. Your data is never uploaded.
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- INPUT CARD -->
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-header">
+      <h2>Import Your Data</h2>
+    </div>
+    <div class="card-body">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="upload">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Upload Files
+        </button>
+        <button class="tab-btn" data-tab="paste">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Paste Data
+        </button>
+      </div>
+
+      <!-- UPLOAD TAB -->
+      <div class="tab-pane active" id="tab-upload">
+        <div class="upload-grid">
+          <div>
+            <div class="file-drop" id="drop-followers">
+              <input type="file" id="file-followers" accept=".html,.txt">
+              <div class="file-icon">👥</div>
+              <div class="file-drop-label">Followers File</div>
+              <div class="file-drop-sub">followers.html or followers_1.html</div>
+              <div class="file-drop-status" id="status-followers">✓ File loaded</div>
+            </div>
+          </div>
+          <div>
+            <div class="file-drop" id="drop-following">
+              <input type="file" id="file-following" accept=".html,.txt">
+              <div class="file-icon">➕</div>
+              <div class="file-drop-label">Following File</div>
+              <div class="file-drop-sub">following.html or following_1.html</div>
+              <div class="file-drop-status" id="status-following">✓ File loaded</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PASTE TAB -->
+      <div class="tab-pane" id="tab-paste">
+        <div class="paste-grid">
+          <div class="paste-block">
+            <label>Followers Data</label>
+            <textarea id="paste-followers" placeholder="Paste the contents of followers.html here…"></textarea>
+          </div>
+          <div class="paste-block">
+            <label>Following Data</label>
+            <textarea id="paste-following" placeholder="Paste the contents of following.html here…"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="error-msg" id="error-msg"></div>
+      <button class="analyze-btn" id="analyze-btn">Analyze →</button>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results">
+    <div class="results-header">Results</div>
+    <div class="results-grid">
+
+      <!-- Not following back -->
+      <div class="result-card">
+        <div class="result-card-header">
+          <div class="result-card-type type-notback">Not Following You Back</div>
+          <div class="result-card-title">You follow them,<br>they don't follow you</div>
+          <div class="result-count count-notback" id="count-notback">0 users</div>
+        </div>
+        <div class="result-search">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="search-notback" placeholder="Filter…" oninput="filterList('notback')">
+        </div>
+        <div class="result-list" id="list-notback"></div>
+        <button class="copy-btn" id="copy-notback" onclick="copyList('notback')">Copy Usernames</button>
+      </div>
+
+      <!-- You don't follow back -->
+      <div class="result-card">
+        <div class="result-card-header">
+          <div class="result-card-type type-youback">You Don't Follow Back</div>
+          <div class="result-card-title">They follow you,<br>you don't follow them</div>
+          <div class="result-count count-youback" id="count-youback">0 users</div>
+        </div>
+        <div class="result-search">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="search-youback" placeholder="Filter…" oninput="filterList('youback')">
+        </div>
+        <div class="result-list" id="list-youback"></div>
+        <button class="copy-btn" id="copy-youback" onclick="copyList('youback')">Copy Usernames</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SPACER -->
+  <div style="height:32px"></div>
+
+  <!-- HOW TO GET DATA -->
+  <div class="howto" id="howto">
+    <div class="howto-header" onclick="toggleHowto()">
+      <h2>📥 How to Get Your Instagram Data</h2>
+      <span class="howto-chevron">⌄</span>
+    </div>
+    <div class="howto-body">
+      <div class="howto-steps">
+        <div class="howto-step">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <div class="step-title">Go to Instagram's Download Your Information page</div>
+            <div class="step-detail">
+              <a class="howto-link" href="https://accountscenter.instagram.com/info_and_permissions/dyi/" target="_blank">
+                accountscenter.instagram.com → Download your information ↗
+              </a>
+            </div>
+          </div>
+        </div>
+        <div class="howto-step">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <div class="step-title">Select your Instagram account</div>
+          </div>
+        </div>
+        <div class="howto-step">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <div class="step-title">Choose your export format</div>
+            <div class="step-detail">Set <strong>Format</strong> to <code>HTML</code> and <strong>Date range</strong> to <code>All time</code></div>
+          </div>
+        </div>
+        <div class="howto-step">
+          <div class="step-num">4</div>
+          <div class="step-content">
+            <div class="step-title">Select only "Followers and Following"</div>
+            <div class="step-detail">Click "Deselect All" first, then check only <code>Followers and Following</code></div>
+          </div>
+        </div>
+        <div class="howto-step">
+          <div class="step-num">5</div>
+          <div class="step-content">
+            <div class="step-title">Submit and wait for the email</div>
+            <div class="step-detail">Instagram will email you a download link — this can take a few minutes to a few hours.</div>
+          </div>
+        </div>
+        <div class="howto-step">
+          <div class="step-num">6</div>
+          <div class="step-content">
+            <div class="step-title">Extract and upload</div>
+            <div class="step-detail">Unzip the download. Find <code>followers_and_following/followers_1.html</code> and <code>following.html</code>, then upload or paste them above.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── STATE ──
+let uploadedFollowers = null;
+let uploadedFollowing = null;
+let notFollowingBackList = [];
+let youDontFollowBackList = [];
+
+// ── TABS ──
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    clearError();
+  });
+});
+
+// ── FILE UPLOADS ──
+function setupFileInput(inputId, dropId, statusId, key) {
+  const input = document.getElementById(inputId);
+  const drop = document.getElementById(dropId);
+  const status = document.getElementById(statusId);
+
+  input.addEventListener('change', () => {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      if (key === 'followers') uploadedFollowers = e.target.result;
+      else uploadedFollowing = e.target.result;
+      drop.classList.add('has-file');
+      status.textContent = `✓ ${file.name}`;
+    };
+    reader.readAsText(file);
+  });
+
+  ['dragenter','dragover'].forEach(ev => {
+    drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('drag-over'); });
+  });
+  ['dragleave','drop'].forEach(ev => {
+    drop.addEventListener(ev, () => drop.classList.remove('drag-over'));
+  });
+  drop.addEventListener('drop', e => {
+    e.preventDefault();
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      if (key === 'followers') uploadedFollowers = ev.target.result;
+      else uploadedFollowing = ev.target.result;
+      drop.classList.add('has-file');
+      status.textContent = `✓ ${file.name}`;
+    };
+    reader.readAsText(file);
+  });
+}
+
+setupFileInput('file-followers', 'drop-followers', 'status-followers', 'followers');
+setupFileInput('file-following', 'drop-following', 'status-following', 'following');
+
+// ── HELPERS ──
+const MONTHS = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/i;
+function isDate(s) {
+  return MONTHS.test(s) || /\d{1,2}:\d{2}/.test(s);
+}
+function isHtml(raw) {
+  return raw.trim().startsWith('<') || raw.includes('<html');
+}
+function cleanUsername(u) {
+  return u.trim().toLowerCase().replace(/^\//, '');
+}
+
+// ── PARSE FOLLOWERS ──
+// Followers HTML: <a href="https://www.instagram.com/USERNAME">USERNAME</a>  (NO /_u/)
+// Followers text: lines alternate username / date
+function parseFollowers(raw) {
+  const users = new Set();
+
+  if (isHtml(raw)) {
+    try {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(raw, 'text/html');
+
+      // Primary: <a href="https://www.instagram.com/USERNAME"> (no _u)
+      doc.querySelectorAll('a[href*="instagram.com/"]').forEach(a => {
+        // skip /_u/ links (those are following format)
+        if (a.href.includes('/_u/')) return;
+        const m = a.href.match(/instagram\.com\/([^/?#\s]+)$/);
+        if (m && m[1] && m[1] !== 'instagram.com') {
+          users.add(cleanUsername(m[1]));
+        }
+      });
+
+      // Fallback: h2 tags
+      if (users.size === 0) {
+        doc.querySelectorAll('h2').forEach(h => {
+          const u = h.textContent.trim();
+          if (u && !isDate(u) && /^[a-zA-Z0-9_.]/.test(u)) users.add(u.toLowerCase());
+        });
+      }
+
+      // Fallback: plain text
+      if (users.size === 0) parsePlainFollowers(doc.body?.textContent || raw, users);
+    } catch(e) {
+      parsePlainFollowers(raw, users);
+    }
+  } else {
+    parsePlainFollowers(raw, users);
+  }
+
+  return users;
+}
+
+function parsePlainFollowers(text, set) {
+  // Text format: username line, then date line, repeating
+  // Also handle if URLs like https://www.instagram.com/username appear
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  const SKIP_LINE = /^(instagram|followers|following|profiles you choose)/i;
+
+  for (const line of lines) {
+    if (SKIP_LINE.test(line)) continue;
+
+    // Extract from a full instagram.com URL (no /_u/)
+    const urlMatchDirect = line.match(/instagram\.com\/(?!_u\/)([a-zA-Z0-9_.]+)/);
+    if (urlMatchDirect) { set.add(urlMatchDirect[1].toLowerCase()); continue; }
+
+    // Skip date lines and URL lines
+    if (isDate(line)) continue;
+    if (line.startsWith('http')) continue;
+
+    // Plain username lines (no spaces, valid chars)
+    if (/^[a-zA-Z0-9_.]{1,50}$/.test(line)) {
+      set.add(line.toLowerCase());
+    }
+  }
+}
+
+// ── PARSE FOLLOWING ──
+// Following HTML: <h2>USERNAME</h2> + <a href="https://www.instagram.com/_u/USERNAME">
+// Following text: username / https://www.instagram.com/_u/username / date, repeating
+function parseFollowing(raw) {
+  const users = new Set();
+
+  if (isHtml(raw)) {
+    try {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(raw, 'text/html');
+
+      // Primary: <a href=".../_u/USERNAME">
+      doc.querySelectorAll('a[href*="/_u/"]').forEach(a => {
+        const m = a.href.match(/\/_u\/([^/?#\s]+)/);
+        if (m) users.add(cleanUsername(m[1]));
+      });
+
+      // Also try h2 tags (following file uses <h2> for usernames)
+      doc.querySelectorAll('h2').forEach(h => {
+        const u = h.textContent.trim();
+        if (u && !isDate(u) && /^[a-zA-Z0-9_.]/.test(u)) users.add(u.toLowerCase());
+      });
+
+      if (users.size === 0) parsePlainFollowing(doc.body?.textContent || raw, users);
+    } catch(e) {
+      parsePlainFollowing(raw, users);
+    }
+  } else {
+    parsePlainFollowing(raw, users);
+  }
+
+  return users;
+}
+
+function parsePlainFollowing(text, set) {
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  const SKIP_LINE = /^(instagram|following|profiles you choose)/i;
+
+  for (const line of lines) {
+    if (SKIP_LINE.test(line)) continue;
+
+    // Extract from /_u/ URLs (following format)
+    const urlMatchU = line.match(/instagram\.com\/_u\/([a-zA-Z0-9_.]+)/);
+    if (urlMatchU) { set.add(urlMatchU[1].toLowerCase()); continue; }
+
+    // Skip date lines and other URL lines
+    if (isDate(line)) continue;
+    if (line.startsWith('http')) continue;
+
+    // Plain username lines
+    if (/^[a-zA-Z0-9_.]{1,50}$/.test(line)) {
+      set.add(line.toLowerCase());
+    }
+  }
+}
+
+// ── ANALYZE ──
+document.getElementById('analyze-btn').addEventListener('click', analyze);
+
+function analyze() {
+  clearError();
+  const activeTab = document.querySelector('.tab-btn.active').dataset.tab;
+  let rawFollowers, rawFollowing;
+
+  if (activeTab === 'upload') {
+    if (!uploadedFollowers && !uploadedFollowing) { showError('Please upload both files first.'); return; }
+    if (!uploadedFollowers) { showError('Please upload the followers file.'); return; }
+    if (!uploadedFollowing) { showError('Please upload the following file.'); return; }
+    rawFollowers = uploadedFollowers;
+    rawFollowing = uploadedFollowing;
+  } else {
+    rawFollowers = document.getElementById('paste-followers').value.trim();
+    rawFollowing = document.getElementById('paste-following').value.trim();
+    if (!rawFollowers && !rawFollowing) { showError('Please paste data into both fields.'); return; }
+    if (!rawFollowers) { showError('Please paste your followers data.'); return; }
+    if (!rawFollowing) { showError('Please paste your following data.'); return; }
+  }
+
+  const followersSet = parseFollowers(rawFollowers);
+  const followingSet = parseFollowing(rawFollowing);
+
+  if (followersSet.size === 0) { showError('Could not extract any usernames from the followers data. Make sure you\'re pasting the correct file.'); return; }
+  if (followingSet.size === 0) { showError('Could not extract any usernames from the following data. Make sure you\'re pasting the correct file.'); return; }
+
+  notFollowingBackList = [...followingSet].filter(u => !followersSet.has(u)).sort();
+  youDontFollowBackList = [...followersSet].filter(u => !followingSet.has(u)).sort();
+
+  renderResults();
+}
+
+function renderResults() {
+  const resultsEl = document.getElementById('results');
+  resultsEl.classList.add('show');
+  resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  renderList('notback', notFollowingBackList);
+  renderList('youback', youDontFollowBackList);
+
+  document.getElementById('count-notback').textContent = `${notFollowingBackList.length} user${notFollowingBackList.length !== 1 ? 's' : ''}`;
+  document.getElementById('count-youback').textContent = `${youDontFollowBackList.length} user${youDontFollowBackList.length !== 1 ? 's' : ''}`;
+}
+
+function renderList(key, users, filter = '') {
+  const list = document.getElementById('list-' + key);
+  const filtered = filter ? users.filter(u => u.includes(filter.toLowerCase())) : users;
+
+  if (filtered.length === 0) {
+    list.innerHTML = `<div class="result-empty"><div class="result-empty-icon">${filter ? '🔍' : '🎉'}</div>${filter ? 'No matches found.' : (key === 'notback' ? 'Everyone follows you back!' : 'You follow everyone back!')}</div>`;
+    return;
+  }
+
+  list.innerHTML = filtered.map(u => {
+    const initial = u[0] || '?';
+    return `<div class="result-item">
+      <div class="result-avatar">${initial}</div>
+      <span class="result-username">${u}</span>
+      <a class="result-link" href="https://instagram.com/${u}" target="_blank" title="Open on Instagram">↗</a>
+    </div>`;
+  }).join('');
+}
+
+function filterList(key) {
+  const q = document.getElementById('search-' + key).value;
+  const list = key === 'notback' ? notFollowingBackList : youDontFollowBackList;
+  renderList(key, list, q);
+}
+
+// ── COPY ──
+function copyList(key) {
+  const list = key === 'notback' ? notFollowingBackList : youDontFollowBackList;
+  const text = list.join('\n');
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copy-' + key);
+    btn.textContent = '✓ Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy Usernames'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+// ── HOWTO ──
+function toggleHowto() {
+  document.getElementById('howto').classList.toggle('open');
+}
+
+// ── ERROR ──
+function showError(msg) {
+  const el = document.getElementById('error-msg');
+  el.textContent = msg;
+  el.classList.add('show');
+}
+function clearError() {
+  document.getElementById('error-msg').classList.remove('show');
+}
+</script>
+</body>
+</html>
